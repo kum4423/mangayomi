@@ -25,6 +25,20 @@ jobs:
         with:
           toolchain: stable
 
+      - name: replace private m_extension_server with a no-op stub
+        run: |
+          python3 - <<'PY'
+          import re
+          s = open('pubspec.yaml').read()
+          s, n = re.subn(
+              r"  m_extension_server:\n    git:\n      url: https://github.com/kodjodevf/m_extension_server.git\n",
+              "  m_extension_server:\n    path: .github/ci/m_extension_server_stub\n",
+              s)
+          assert n == 1, "m_extension_server dependency block not found"
+          open('pubspec.yaml', 'w').write(s)
+          PY
+          grep -n -A1 'm_extension_server:' pubspec.yaml
+
       - name: flutter pub get
         run: flutter pub get
 

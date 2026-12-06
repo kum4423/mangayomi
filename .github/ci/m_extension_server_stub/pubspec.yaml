@@ -1,0 +1,7 @@
+name: m_extension_server
+description: No-op stand-in for the private m_extension_server package (CI builds only).
+version: 0.1.2
+publish_to: none
+
+environment:
+  sdk: ^3.0.0
