@@ -39,8 +39,16 @@ jobs:
           PY
           grep -n -A1 'm_extension_server:' pubspec.yaml
 
-      - name: flutter pub get
-        run: flutter pub get
+      - name: flutter pub get (authenticated git, with retries)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+          for i in 1 2 3; do
+            flutter pub get && exit 0
+            echo "pub get failed (attempt $i), retrying..."; sleep 20
+          done
+          exit 1
 
       - name: build macos
         run: |
