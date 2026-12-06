@@ -1,0 +1,52 @@
+name: Build macOS DMG
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - build-macos-dmg
+
+jobs:
+  build-macos-dmg:
+    runs-on: macos-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: setup flutter
+        uses: subosito/flutter-action@v2.23.0
+        with:
+          channel: "stable"
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: build macos
+        run: |
+          cd macos
+          pod update
+          cd ..
+          flutter build macos --release --verbose
+
+      - name: create dmg
+        run: |
+          VERSION=$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          brew install create-dmg
+          create-dmg --volname "Mangayomi-v${VERSION}-macos" \
+            --window-pos 200 120 --window-size 800 450 --icon-size 100 \
+            --app-drop-link 600 185 \
+            "Mangayomi-v${VERSION}-macos.dmg" \
+            build/macos/Build/Products/Release/Mangayomi.app
+
+      - name: upload artifact macos dmg
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: Mangayomi-macos-dmg
+          path: "*.dmg"
